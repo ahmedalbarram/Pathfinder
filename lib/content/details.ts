@@ -1,0 +1,73 @@
+import type { Resource } from "../types";
+
+/** Roadmap detail for the original skills: what you can do after, and what to cover. */
+export interface Detail { outcome: string; topics: string[] }
+const d = (outcome: string, ...topics: string[]): Detail => ({ outcome, topics });
+const r = (title: string, url: string, kind: Resource["kind"], cost: Resource["cost"]): Resource => ({ title, url, kind, cost, lastVerified: null });
+
+export const DETAILS: Record<string, Detail> = {
+  networking: d("Explain how a request travels from browser to server and diagnose common network problems.", "OSI and TCP/IP models", "IP addressing and subnetting", "DNS, DHCP and ARP", "HTTP, HTTPS and TLS basics", "Packet capture with Wireshark"),
+  linux: d("Work confidently in a terminal and manage users, permissions and processes.", "Filesystem navigation", "Permissions and ownership", "Processes and services", "Pipes, grep and text processing", "SSH basics"),
+  "security-concepts": d("Describe common threats and reason about risk using a threat model.", "CIA triad", "Threat modeling basics", "Common attack types", "Authentication and authorization", "Defense in depth"),
+  scripting: d("Write small Python scripts that automate repetitive security tasks.", "Python syntax and data types", "Files and parsing", "HTTP requests and sockets", "Virtual environments"),
+  "web-security": d("Identify and explain the OWASP Top 10 vulnerabilities and how to prevent them.", "Injection and XSS", "Broken access control", "Authentication and session flaws", "CSRF and SSRF", "Using Burp Suite"),
+  cryptography: d("Choose the right primitive for a job and avoid common cryptography mistakes.", "Symmetric vs asymmetric encryption", "Hashing and salting", "Digital signatures", "Certificates and PKI"),
+  "windows-ad": d("Describe how an Active Directory domain works and spot its typical weaknesses.", "Domains, users and groups", "Kerberos and NTLM", "Group Policy", "Common misconfigurations"),
+  labs: d("Solve beginner-to-intermediate lab machines and document your method.", "Enumeration workflow", "Note taking and methodology", "Privilege escalation basics", "Reading write-ups after you solve"),
+  "explore-tracks": d("Choose between defense and offense using real experience of both.", "One blue team lab", "One red team lab", "Comparing day-to-day work", "Picking a direction"),
+  "logs-siem": d("Triage alerts and search logs in a SIEM.", "Log sources and formats", "Parsing and normalization", "Detection rules", "Alert triage", "Dashboards"),
+  "incident-response": d("Walk through the incident response lifecycle and write a clear report.", "Preparation and detection", "Containment and eradication", "Recovery and lessons learned", "MITRE ATT&CK mapping"),
+  "recon-scanning": d("Map a target's hosts and services and interpret scan results.", "Passive vs active recon", "Nmap scan types", "Service and version detection", "Scope and rules of engagement"),
+  exploitation: d("Turn a confirmed weakness into controlled access inside authorized labs.", "Vulnerability research", "Using public exploits safely", "Web exploitation workflow", "Post-exploitation basics", "Reporting findings"),
+  "portfolio-writeups": d("Publish three clear lab write-ups that show how you think.", "Choosing labs worth writing about", "Structure: goal, steps, lesson", "Screenshots and redaction", "Publishing on GitHub Pages"),
+  "web-html-css": d("Build a responsive, accessible page from scratch.", "Semantic HTML", "Box model and Flexbox", "CSS Grid", "Responsive design and media queries"),
+  "web-javascript": d("Write interactive features and handle asynchronous code.", "Types, functions and scope", "Arrays and objects", "DOM and events", "Promises and async/await", "Fetching from APIs"),
+  "web-git": d("Collaborate through branches and pull requests.", "Commits and history", "Branching and merging", "Resolving conflicts", "Pull request workflow"),
+  "web-react": d("Build a multi-page interface from reusable components.", "Components and props", "State and effects", "Lists, forms and lifting state", "Routing and data fetching"),
+  "web-typescript": d("Type a real project and use the compiler to catch bugs.", "Types and interfaces", "Generics", "Narrowing and unions", "Typing React components"),
+  "web-backend": d("Design and secure a REST API.", "HTTP and REST design", "Routing and middleware", "Authentication with sessions or JWT", "Validation and error handling"),
+  "web-databases": d("Model data and write efficient queries.", "Tables and relationships", "SELECT, JOIN and GROUP BY", "Indexes and query plans", "Transactions and migrations"),
+  "web-fullstack-project": d("Ship a deployed full-stack app you can show to employers.", "Scope and planning", "Auth and database", "Deployment", "README and demo"),
+  "data-python": d("Write clean Python and work in notebooks.", "Data types and control flow", "Functions and modules", "Jupyter notebooks", "Reading files"),
+  "data-stats": d("Interpret distributions and test hypotheses correctly.", "Descriptive statistics", "Probability and distributions", "Sampling and confidence intervals", "Hypothesis testing"),
+  "data-sql": d("Answer business questions with SQL.", "SELECT and filtering", "Joins", "Aggregation and window functions", "Subqueries and CTEs"),
+  "data-pandas": d("Clean and explore a messy dataset end to end.", "DataFrames and indexing", "Missing data and cleaning", "GroupBy and merging", "Time series basics"),
+  "data-viz": d("Choose the right chart and explain findings to non-experts.", "Chart selection", "Matplotlib and Seaborn", "Design for clarity", "Narrative and dashboards"),
+  "data-ml": d("Train and fairly evaluate a supervised model.", "Train/test splits and leakage", "Regression and classification", "Metrics and cross-validation", "Feature engineering"),
+  "data-deep-learning": d("Train a neural network and fine-tune a pretrained one.", "Neural network basics", "Backpropagation intuition", "CNNs for images", "Transfer learning"),
+  "data-portfolio": d("Publish two end-to-end projects with clear conclusions.", "Question and dataset choice", "Cleaning and analysis", "Modeling and evaluation", "Written report"),
+};
+
+/** Extra resources appended to the original skills' own lists. */
+export const EXTRA: Record<string, Resource[]> = {
+  networking: [r("Wireshark User Guide", "https://www.wireshark.org/docs/wsug_html_chunked/", "docs", "free"), r("Cloudflare Learning Center", "https://www.cloudflare.com/learning/", "docs", "free")],
+  linux: [r("The Linux Command Line (book)", "https://linuxcommand.org/tlcl.php", "book", "free")],
+  "security-concepts": [r("NIST Cybersecurity Framework", "https://www.nist.gov/cyberframework", "docs", "free")],
+  scripting: [r("Automate the Boring Stuff with Python", "https://automatetheboringstuff.com", "book", "free")],
+  "web-security": [r("OWASP Juice Shop", "https://owasp.org/www-project-juice-shop/", "lab", "free")],
+  cryptography: [r("Cryptopals challenges", "https://cryptopals.com", "lab", "free")],
+  "windows-ad": [r("Microsoft Learn training", "https://learn.microsoft.com/en-us/training/", "course", "free")],
+  labs: [r("picoCTF", "https://picoctf.org", "lab", "free")],
+  "explore-tracks": [r("CyberDefenders", "https://cyberdefenders.org", "lab", "freemium")],
+  "logs-siem": [r("Security Onion documentation", "https://docs.securityonion.net", "docs", "free")],
+  "incident-response": [r("MITRE ATT&CK", "https://attack.mitre.org", "docs", "free")],
+  "recon-scanning": [r("HackTricks", "https://book.hacktricks.xyz", "docs", "free")],
+  exploitation: [r("OWASP Web Security Testing Guide", "https://owasp.org/www-project-web-security-testing-guide/", "docs", "free")],
+  "portfolio-writeups": [r("DEV Community", "https://dev.to", "docs", "free")],
+  "web-html-css": [r("MDN: Basic concepts of Flexbox", "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts", "docs", "free"), r("Frontend Mentor", "https://www.frontendmentor.io", "lab", "freemium")],
+  "web-javascript": [r("MDN JavaScript Guide", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide", "docs", "free"), r("freeCodeCamp", "https://www.freecodecamp.org", "course", "free")],
+  "web-git": [r("GitHub Skills", "https://skills.github.com", "course", "free")],
+  "web-react": [r("Full Stack Open", "https://fullstackopen.com", "course", "free")],
+  "web-typescript": [r("Exercism: TypeScript track", "https://exercism.org/tracks/typescript", "lab", "free")],
+  "web-backend": [r("Express documentation", "https://expressjs.com", "docs", "free"), r("Microsoft Learn: RESTful API design", "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design", "docs", "free")],
+  "web-databases": [r("PostgreSQL Exercises", "https://pgexercises.com", "lab", "free")],
+  "web-fullstack-project": [r("roadmap.sh Full Stack", "https://roadmap.sh/full-stack", "docs", "free"), r("Vercel documentation", "https://vercel.com/docs", "docs", "free")],
+  "data-python": [r("Python official tutorial", "https://docs.python.org/3/tutorial/", "docs", "free")],
+  "data-stats": [r("StatQuest", "https://statquest.org", "video", "free")],
+  "data-sql": [r("Mode SQL Tutorial", "https://mode.com/sql-tutorial", "docs", "free")],
+  "data-pandas": [r("pandas user guide", "https://pandas.pydata.org/docs/user_guide/index.html", "docs", "free")],
+  "data-viz": [r("From Data to Viz", "https://www.data-to-viz.com", "docs", "free")],
+  "data-ml": [r("Machine Learning Specialization (Coursera)", "https://www.coursera.org/specializations/machine-learning-introduction", "course", "freemium")],
+  "data-deep-learning": [r("3Blue1Brown: Neural networks", "https://www.3blue1brown.com/topics/neural-networks", "video", "free"), r("PyTorch tutorials", "https://pytorch.org/tutorials", "docs", "free")],
+  "data-portfolio": [r("Kaggle competitions", "https://www.kaggle.com/competitions", "lab", "free")],
+};

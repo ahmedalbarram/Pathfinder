@@ -1,0 +1,51 @@
+{
+  "name": "pathfinder",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:postgres": "node scripts/use-postgres.mjs",
+    "db:sqlite": "node scripts/use-postgres.mjs --sqlite",
+    "db:studio": "prisma studio",
+    "resources:check": "node scripts/check-resources.mjs",
+    "resources:sync": "npx esbuild scripts/sync-resource-reviews.ts --bundle --platform=node --external:@prisma/client --format=cjs --outfile=.next/sync-resources.cjs && node .next/sync-resources.cjs",
+    "env:check": "node scripts/check-env.mjs",
+    "admin:create": "node scripts/create-admin.mjs"
+  },
+  "dependencies": {
+    "@auth/prisma-adapter": "^2.7.4",
+    "@fontsource-variable/plus-jakarta-sans": "^5.0.0",
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "clsx": "^2.1.0",
+    "next": "^14.2.0",
+    "next-auth": "5.0.0-beta.25",
+    "nodemailer": "^6.9.16",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "zod": "^3.23.8",
+    "zustand": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.0.0",
+    "@types/nodemailer": "^6.4.17",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.0",
+    "postcss": "^8.4.0",
+    "prisma": "^5.22.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}

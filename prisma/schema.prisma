@@ -1,0 +1,497 @@
+// SQLite keeps local setup to one command. For production use PostgreSQL:
+// change `provider` to "postgresql" and point DATABASE_URL at your database.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  /// bcrypt hash. Null for people who only sign in with Google or GitHub.
+  passwordHash  String?
+  role          String    @default("USER")
+  createdAt     DateTime  @default(now())
+
+  accounts    Account[]
+  resetTokens PasswordResetToken[]
+  data        UserData?
+  profile     UserProfile?
+  studySettings UserStudySettings?
+  studySessions StudySession[]
+  studyMessages StudyMessage[]
+  studyRoomStates StudyRoomState[]
+  studyPresences StudyPresence[]
+  callsAsCaller StudyCall[] @relation("StudyCallCaller")
+  callsAsRecipient StudyCall[] @relation("StudyCallRecipient")
+  resourceReports ResourceReport[]
+  resourceReviews ResourceReview[] @relation("ResourceReviewer")
+  peerProjects PeerProject[] @relation("PeerProjectOwner")
+  peerReviews PeerProjectReview[] @relation("PeerProjectReviewer")
+  peerReviewFlags PeerReviewFlag[] @relation("PeerReviewFlagReporter")
+  challengeEntries ChallengeEntry[]
+  challengeVotes ChallengeVote[]
+  ledStudyCircles StudyCircle[] @relation("StudyCircleLeader")
+  circleMemberships StudyCircleMember[]
+  circleTasks StudyCircleTask[]
+  circleStudyLogs CircleStudyLog[]
+  circleResourcePins CircleResourcePin[]
+  subscription Subscription?
+  paymentRequests PaymentRequest[]
+}
+
+model PricingConfig {
+  id                  String   @id @default("default")
+  plusMonthly         Int      @default(149)
+  plusQuarterly       Int      @default(349)
+  proMonthly          Int      @default(299)
+  proQuarterly        Int      @default(699)
+  careerPlusMonthly   Int      @default(599)
+  careerPlusQuarterly Int      @default(1499)
+  singleTrackFirst    Int      @default(249)
+  singleTrackExtra    Int      @default(199)
+  vodafoneCashNumber  String   @default("01007703413")
+  instapayHandle      String   @default("ahmed7mahmoud7@instapay")
+  updatedById         String?
+  updatedAt           DateTime @updatedAt
+}
+
+model Subscription {
+  userId         String    @id
+  planId         String    @default("free")
+  status         String    @default("active")
+  expiresAt      DateTime?
+  unlockedTracks String    @default("[]")
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PaymentRequest {
+  id             String    @id @default(cuid())
+  userId         String
+  kind           String    @default("plan")
+  planId         String?
+  billingCycle   String?
+  selectedTracks String    @default("[]")
+  amountEgp      Int
+  method         String
+  senderPhone    String
+  referenceCode  String?
+  receiptData    String?
+  status         String    @default("pending")
+  adminNote      String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model PeerProject {
+  id             String   @id @default(cuid())
+  ownerId        String
+  domain         String
+  skillId        String
+  projectTitle   String
+  projectOption  String
+  summary        String
+  githubUrl      String?
+  demoUrl        String?
+  rubric         String
+  checklist      String
+  status         String   @default("open")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  owner          User     @relation("PeerProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  reviews        PeerProjectReview[]
+
+  @@index([status, createdAt])
+  @@index([ownerId, createdAt])
+  @@index([skillId, status])
+}
+
+model PeerProjectReview {
+  id         String   @id @default(cuid())
+  projectId  String
+  reviewerId String
+  ratings    String
+  feedback   String
+  hidden     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  project    PeerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reviewer   User        @relation("PeerProjectReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  flags      PeerReviewFlag[]
+
+  @@unique([projectId, reviewerId])
+  @@index([reviewerId, createdAt])
+}
+
+model PeerReviewFlag {
+  id         String   @id @default(cuid())
+  reviewId   String
+  reporterId String
+  reason     String
+  details    String?
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+  review     PeerProjectReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter   User               @relation("PeerReviewFlagReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, reporterId])
+  @@index([status, createdAt])
+}
+
+model ChallengeEntry {
+  id        String   @id @default(cuid())
+  domain    String
+  weekKey   String
+  skillId   String
+  userId    String
+  summary   String
+  url       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes     ChallengeVote[]
+
+  @@unique([domain, weekKey, userId])
+  @@index([domain, weekKey, createdAt])
+}
+
+model ChallengeVote {
+  id        String   @id @default(cuid())
+  entryId   String
+  userId    String
+  createdAt DateTime @default(now())
+  entry     ChallengeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, userId])
+  @@index([entryId, createdAt])
+}
+
+model StudyCircle {
+  id         String   @id @default(cuid())
+  domain     String
+  weekKey    String
+  name       String
+  goalHours  Int      @default(5)
+  leaderId   String
+  createdAt  DateTime @default(now())
+  leader     User @relation("StudyCircleLeader", fields: [leaderId], references: [id], onDelete: Cascade)
+  members    StudyCircleMember[]
+  tasks      StudyCircleTask[]
+  logs       CircleStudyLog[]
+  pins       CircleResourcePin[]
+
+  @@index([domain, weekKey, createdAt])
+}
+
+model StudyCircleMember {
+  id        String   @id @default(cuid())
+  circleId  String
+  userId    String
+  joinedAt  DateTime @default(now())
+  circle    StudyCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([circleId, userId])
+  @@index([userId, joinedAt])
+}
+
+model StudyCircleTask {
+  id          String   @id @default(cuid())
+  circleId    String
+  creatorId   String
+  title       String
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  circle      StudyCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  creator     User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([circleId, createdAt])
+}
+
+model CircleStudyLog {
+  id        String   @id @default(cuid())
+  circleId  String
+  userId    String
+  minutes   Int
+  weekKey   String
+  createdAt DateTime @default(now())
+  circle    StudyCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([circleId, weekKey])
+  @@index([userId, weekKey])
+}
+
+model CircleResourcePin {
+  id         String   @id @default(cuid())
+  circleId   String
+  pinnedById String
+  domain     String
+  skillId    String
+  title      String
+  url        String
+  createdAt  DateTime @default(now())
+  circle     StudyCircle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  pinnedBy   User @relation(fields: [pinnedById], references: [id], onDelete: Cascade)
+
+  @@unique([circleId, url])
+  @@index([circleId, createdAt])
+}
+
+model ResourceReport {
+  id           String   @id @default(cuid())
+  userId       String
+  domain       String
+  skillId      String
+  resourceTitle String
+  resourceUrl  String
+  reason       String
+  details      String?
+  replacementUrl String?
+  nextReviewAt DateTime?
+  status       String   @default("open")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// Current curated health and review schedule for each catalog source.
+model ResourceReview {
+  id             String   @id @default(cuid())
+  domain         String
+  skillId        String
+  resourceTitle  String
+  resourceUrl    String
+  status         String   @default("unreviewed")
+  replacementUrl String?
+  notes          String?
+  lastVerifiedAt DateTime?
+  nextReviewAt   DateTime?
+  reviewedById   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reviewedBy User? @relation("ResourceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([domain, skillId, resourceUrl])
+  @@index([status, nextReviewAt])
+}
+
+/// Admin-authored learning-skill content layered over the source curriculum.
+model SkillContentOverride {
+  id          String   @id @default(cuid())
+  domain      String
+  skillId     String
+  contentJson String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([domain, skillId])
+  @@index([updatedAt])
+}
+
+model StudyPresence {
+  id        String   @id @default(cuid())
+  userId    String
+  domain    String
+  track     String
+  lastSeen  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, domain, track])
+  @@index([domain, track, lastSeen])
+}
+
+model StudyCall {
+  id          String   @id @default(cuid())
+  callerId    String
+  recipientId String
+  domain      String
+  track       String
+  status      String   @default("ringing")
+  offer       String
+  offerReady  Boolean  @default(false)
+  answer      String?
+  answerReady Boolean  @default(false)
+  callerSeenAt    DateTime @default(now())
+  recipientSeenAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  caller      User     @relation("StudyCallCaller", fields: [callerId], references: [id], onDelete: Cascade)
+  recipient   User     @relation("StudyCallRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  candidates  StudyCallCandidate[]
+
+  @@index([callerId, status, createdAt])
+  @@index([recipientId, status, createdAt])
+  @@index([domain, track, status])
+}
+
+model StudyCallCandidate {
+  id        Int      @id @default(autoincrement())
+  callId    String
+  userId    String
+  candidate String
+  createdAt DateTime @default(now())
+  call      StudyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, id])
+}
+
+model StudyRoomState {
+  id        String   @id @default(cuid())
+  userId    String
+  domain    String
+  track     String
+  clearedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, domain, track])
+}
+
+model StudyMessage {
+  id        String   @id @default(cuid())
+  domain    String
+  track     String
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attachments StudyAttachment[]
+
+  @@index([domain, track, createdAt])
+  @@index([userId, createdAt])
+}
+
+model StudyAttachment {
+  id         String   @id @default(cuid())
+  messageId  String
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String?
+  data       Bytes?
+  createdAt  DateTime @default(now())
+
+  message StudyMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model UserProfile {
+  userId       String  @id
+  fullName     String
+  age          Int?
+  college      String?
+  department   String?
+  phone        String?
+  linkedin     String?
+  socialLinks  String  @default("[]")
+  photoData    String?
+  shareSocials Boolean @default(false)
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Account-level reminder preferences and the currently running focus timer.
+model UserStudySettings {
+  userId                  String   @id
+  reminderEnabled        Boolean  @default(false)
+  reminderDay             Int      @default(3)
+  reminderTime            String   @default("18:00")
+  timezone                String   @default("UTC")
+  activeStartedAt         DateTime?
+  activeTimezone          String?
+  readNotificationsJson   String   @default("[]")
+  updatedAt               DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Completed focus sessions are stored per account, not in a browser-local record.
+model StudySession {
+  id        String   @id @default(cuid())
+  userId    String
+  dayKey    String
+  minutes   Int
+  timezone  String   @default("UTC")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, dayKey])
+}
+
+// Required by the Auth.js Prisma adapter (OAuth accounts).
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+/// Only the SHA-256 of the emailed token is stored, so a database leak can't be used to reset passwords.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// The learner's profile, plan and completed skills, as one JSON document.
+model UserData {
+  userId    String   @id
+  json      String
+  portfolioSlug String? @unique
+  portfolioPublic Boolean @default(false)
+  portfolioName String?
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

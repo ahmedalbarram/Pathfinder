@@ -1,0 +1,77 @@
+import type { Skill } from "../types";
+import { r } from "./helpers";
+
+export const DATA_ENGINEERING_SKILLS: Omit<Skill, "domain">[] = [
+  {
+    id: "dataeng-sql", title: "SQL and relational data",
+    summary: "Query, join and reshape relational data with a focus on correctness and performance.",
+    outcome: "Write reliable SQL transformations and explain how rows move through a query.",
+    topics: ["Filtering, joins and aggregation", "CTEs and window functions", "Keys and constraints", "Indexes and query plans"],
+    hours: 20, phase: "foundations", track: "core", foundational: true, prerequisites: [],
+    resources: [r("PostgreSQL tutorial", "https://www.postgresql.org/docs/current/tutorial.html", "docs", "free"), r("SQLBolt", "https://sqlbolt.com", "course", "free")],
+  },
+  {
+    id: "dataeng-python", title: "Python for data pipelines",
+    summary: "Use Python to read files, call services, transform records and handle failures.",
+    outcome: "Build a small, tested Python program that fetches and validates a dataset.",
+    topics: ["Functions and modules", "Files, CSV and JSON", "HTTP APIs and pagination", "Exceptions, logging and tests"],
+    hours: 20, phase: "foundations", track: "core", foundational: true, prerequisites: [],
+    resources: [r("The Python tutorial", "https://docs.python.org/3/tutorial/", "docs", "free"), r("Kaggle Learn: Python", "https://www.kaggle.com/learn/python", "course", "free")],
+  },
+  {
+    id: "dataeng-modeling", title: "Data modeling and warehouse design",
+    summary: "Organize operational and analytical data so it stays understandable as it grows.",
+    outcome: "Design a small dimensional model with documented grain, keys and relationships.",
+    topics: ["Entities and relationships", "Normalization basics", "Fact and dimension tables", "Grain, keys and slowly changing data"],
+    hours: 16, phase: "foundations", track: "core", foundational: true, prerequisites: ["dataeng-sql"],
+    resources: [r("Microsoft Learn: dimensional modeling", "https://learn.microsoft.com/en-us/power-bi/guidance/star-schema", "docs", "free"), r("PostgreSQL data types", "https://www.postgresql.org/docs/current/datatype.html", "docs", "free")],
+  },
+  {
+    id: "dataeng-ingestion", title: "Ingesting data from files and APIs",
+    summary: "Move source data into a dependable raw layer without losing context or records.",
+    outcome: "Create an incremental ingestion job that handles pagination, duplicates and retries.",
+    topics: ["Batch ingestion patterns", "API pagination and rate limits", "Idempotency and retries", "Raw, staged and curated data"],
+    hours: 20, phase: "practice", track: "core", prerequisites: ["dataeng-python", "dataeng-sql"],
+    resources: [r("Requests documentation", "https://requests.readthedocs.io/en/latest/", "docs", "free"), r("Python: CSV and JSON", "https://docs.python.org/3/library/csv.html", "docs", "free")],
+  },
+  {
+    id: "dataeng-warehouse", title: "Warehouses and analytical storage",
+    summary: "Understand how analytical databases store, partition and serve large datasets.",
+    outcome: "Load a modeled dataset into an analytical store and explain its table layout.",
+    topics: ["OLTP and OLAP", "Columnar storage concepts", "Partitioning and clustering", "Cost-aware queries"],
+    hours: 18, phase: "practice", track: "core", prerequisites: ["dataeng-sql", "dataeng-modeling"],
+    resources: [r("BigQuery documentation", "https://cloud.google.com/bigquery/docs", "docs", "freemium"), r("DuckDB documentation", "https://duckdb.org/docs/", "docs", "free")],
+  },
+  {
+    id: "dataeng-transform", title: "Transformations with dbt",
+    summary: "Build modular SQL models with dependencies, documentation and automated checks.",
+    outcome: "Create a documented dbt project with layered models and tests.",
+    topics: ["Sources and staging models", "Model dependencies", "Tests and documentation", "Incremental models"],
+    hours: 20, phase: "specialization", track: "core", prerequisites: ["dataeng-ingestion", "dataeng-warehouse"],
+    resources: [r("dbt documentation", "https://docs.getdbt.com/docs/introduction", "docs", "free"), r("dbt Learn", "https://learn.getdbt.com", "course", "free")],
+  },
+  {
+    id: "dataeng-orchestration", title: "Workflow orchestration with Airflow",
+    summary: "Schedule dependent pipeline tasks and recover safely when a run fails.",
+    outcome: "Build a scheduled DAG with retries, task dependencies and observable runs.",
+    topics: ["DAGs and task dependencies", "Schedules and backfills", "Retries and idempotent tasks", "Connections and secrets"],
+    hours: 20, phase: "specialization", track: "core", prerequisites: ["dataeng-transform"],
+    resources: [r("Apache Airflow documentation", "https://airflow.apache.org/docs/", "docs", "free"), r("Astronomer: Airflow guides", "https://www.astronomer.io/docs/learn/", "course", "free")],
+  },
+  {
+    id: "dataeng-quality", title: "Data quality, observability and governance",
+    summary: "Detect missing, late or invalid data and make pipeline behavior visible.",
+    outcome: "Add freshness, validity and volume checks with an actionable failure report.",
+    topics: ["Schema and freshness checks", "Data contracts", "Lineage and ownership", "Privacy and access control"],
+    hours: 18, phase: "specialization", track: "core", prerequisites: ["dataeng-transform", "dataeng-orchestration"],
+    resources: [r("Great Expectations documentation", "https://docs.greatexpectations.io/docs/", "docs", "free"), r("OpenLineage documentation", "https://openlineage.io/docs/", "docs", "free")],
+  },
+  {
+    id: "dataeng-portfolio", title: "Portfolio: build an end-to-end data platform",
+    summary: "Bring ingestion, modeling, orchestration and quality checks together in one project.",
+    outcome: "Publish a reproducible pipeline with architecture notes, tests, lineage and sample outputs.",
+    topics: ["Choose a public source dataset", "Build an incremental pipeline", "Schedule and monitor runs", "Document tradeoffs and results"],
+    hours: 30, phase: "portfolio", track: "core", prerequisites: ["dataeng-orchestration", "dataeng-quality"],
+    resources: [r("GitHub Actions documentation", "https://docs.github.com/en/actions", "docs", "free"), r("dbt documentation", "https://docs.getdbt.com/docs/introduction", "docs", "free")],
+  },
+];
