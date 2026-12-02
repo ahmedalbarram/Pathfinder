@@ -61,6 +61,7 @@ html { scroll-behavior: smooth; }
 body {
   @apply bg-bg font-sans text-ink antialiased;
   min-height: 100vh;
+  overflow-x: clip;
   text-rendering: optimizeLegibility;
 }
 .site-main { min-height: calc(100vh - 15rem); }

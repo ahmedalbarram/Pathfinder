@@ -250,7 +250,7 @@ export function HomePage({ skillCounts, resourceCount }: { skillCounts: Partial<
   const headlineWords = t.home.headline1.split(/\s+/).filter(Boolean);
 
   return (
-    <div className="space-y-16 overflow-x-clip sm:space-y-24">
+    <div className="space-y-16 sm:space-y-24">
       <section
         ref={heroRef}
         onMouseMove={handleMouseMove}
