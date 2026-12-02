@@ -38,10 +38,15 @@ async function contentOverrides() {
   if (cachedOverrides && Date.now() - cachedAt < OVERRIDE_TTL_MS) {
     return cachedOverrides;
   }
-  const rows = await prisma.skillContentOverride.findMany();
-  cachedOverrides = new Map(rows.map((row) => [`${row.domain}:${row.skillId}`, row.contentJson]));
-  cachedAt = Date.now();
-  return cachedOverrides;
+  if (!process.env.DATABASE_URL) return new Map<string, string>();
+  try {
+    const rows = await prisma.skillContentOverride.findMany();
+    cachedOverrides = new Map(rows.map((row) => [`${row.domain}:${row.skillId}`, row.contentJson]));
+    cachedAt = Date.now();
+    return cachedOverrides;
+  } catch {
+    return new Map<string, string>();
+  }
 }
 
 function applyContent(skill: Skill, raw?: string, includeHidden = false): Skill {
