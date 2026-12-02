@@ -42,7 +42,7 @@ function UserMenu({ user }: { user: AuthUser }) {
         aria-controls="account-panel"
         aria-label="Account"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-full p-0.5 pe-2 transition hover:bg-tint"
+        className="flex items-center gap-1.5 rounded-full p-0.5 transition hover:bg-tint sm:gap-2 sm:pe-2"
       >
         {photo ? <img src={photo} alt="" className="size-8 rounded-full object-cover" /> : <span className="grid size-8 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand">{initials(user.name)}</span>}
         <span className="hidden max-w-[7rem] truncate text-sm font-semibold sm:block">{firstName(user.name)}</span>

@@ -54,7 +54,7 @@ function PathPreviewStrip({ ar }: { ar: boolean }) {
   }, [visible, steps.length]);
 
   return (
-    <div ref={ref} className="mx-auto mt-10 max-w-2xl rounded-2xl border border-line bg-surface/75 p-3 shadow-sm backdrop-blur-md sm:p-4">
+    <div ref={ref} className="mx-auto mt-7 max-w-2xl rounded-2xl border border-line bg-surface/75 p-2.5 shadow-sm backdrop-blur-md sm:mt-10 sm:p-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {steps.map((step, i) => {
           const isCurrent = i === active;
@@ -65,7 +65,7 @@ function PathPreviewStrip({ ar }: { ar: boolean }) {
               type="button"
               onClick={() => setActive(i)}
               onMouseEnter={() => setActive(i)}
-              className={`group relative flex flex-col items-start rounded-xl border p-3 text-start transition duration-300 ${
+              className={`group relative flex h-full flex-col items-start rounded-xl border p-3 text-start transition duration-300 ${
                 isCurrent
                   ? "border-accent bg-accent/10 shadow-sm -translate-y-0.5"
                   : isDone
@@ -250,12 +250,12 @@ export function HomePage({ skillCounts, resourceCount }: { skillCounts: Partial<
   const headlineWords = t.home.headline1.split(/\s+/).filter(Boolean);
 
   return (
-    <div className="space-y-24">
+    <div className="space-y-16 overflow-x-clip sm:space-y-24">
       <section
         ref={heroRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className="home-hero relative isolate mx-auto max-w-5xl px-2 pt-8 pb-5 text-center sm:px-5"
+        className="home-hero relative isolate mx-auto max-w-5xl px-1 pt-4 pb-4 text-center sm:px-5 sm:pt-8 sm:pb-5"
       >
         <div aria-hidden className="home-hero-dotgrid pointer-events-none absolute inset-x-[-6rem] inset-y-[-3rem] -z-20" />
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 overflow-visible">
@@ -279,11 +279,11 @@ export function HomePage({ skillCounts, resourceCount }: { skillCounts: Partial<
         </div>
 
         <div className="home-hero-content seq mx-auto max-w-4xl">
-          <p className="home-hero-badge mx-auto inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold">
-            <span className="home-live-dot size-1.5 rounded-full" />
+          <p className="home-hero-badge mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold leading-4 sm:px-4 sm:text-xs">
+            <span className="home-live-dot size-1.5 shrink-0 rounded-full" />
             {t.home.badge(DOMAIN_IDS.length)}
           </p>
-          <h1 className="mt-7 text-4xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="mt-5 text-[2rem] font-extrabold leading-[1.15] tracking-tight sm:mt-7 sm:text-5xl md:text-6xl lg:text-7xl">
             {headlineWords.map((word, idx) => (
               <span key={`${word}-${idx}`} className="word-rise me-[0.25em]" style={{ animationDelay: `${idx * 80}ms` }}>
                 {word}
@@ -293,10 +293,10 @@ export function HomePage({ skillCounts, resourceCount }: { skillCounts: Partial<
               {t.home.headline2}
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-mute sm:text-lg sm:leading-8">{t.home.cta1}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/onboarding" className="btn !px-8 !py-3.5 text-base transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]">{t.home.cta1}</Link>
-            <Link href="#tracks" className="rounded-xl border border-line bg-surface px-6 py-3.5 text-base font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-md">{t.home.cta2}</Link>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-mute sm:mt-6 sm:text-lg sm:leading-8">{t.home.subtitle}</p>
+          <div className="mx-auto mt-6 flex max-w-xs flex-col items-stretch justify-center gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:items-center">
+            <Link href="/onboarding" className="btn w-full justify-center !px-8 !py-3.5 text-base transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98] sm:w-auto">{t.home.cta1}</Link>
+            <Link href="#tracks" className="w-full justify-center rounded-xl border border-line bg-surface px-6 py-3.5 text-center text-base font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-md sm:w-auto">{t.home.cta2}</Link>
           </div>
           <p className="mt-3 text-sm text-mute">
             {t.home.free}{" "}

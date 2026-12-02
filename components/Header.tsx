@@ -62,7 +62,7 @@ export function Header() {
 
   return (
     <header className="header-glass sticky top-0 z-40" data-scrolled={scrolled}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-7 lg:px-8">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-7 sm:py-3.5 lg:px-8">
         <div className="flex items-center gap-8">
           <Link href="/" aria-label="Pathfinder home"><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center text-sm font-semibold md:flex">
@@ -73,8 +73,8 @@ export function Header() {
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-1.5">
-          <FounderAvatar size={36} className="me-1" />
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          <FounderAvatar size={36} className="me-1 hidden md:inline-flex" />
           <LangToggle />
           <ThemeToggle />
           {user && !user.isAdmin && <NotificationCenter userId={user.id} arabic={lang === "ar"} />}
