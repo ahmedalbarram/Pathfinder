@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PRICING, computePlanPrice, computeSingleTrackPrice, planTrackLimit } from "./pricing-shared";
+import {
+  DEFAULT_PRICING,
+  FREE_ENTITLEMENTS,
+  computePlanPrice,
+  computeSingleTrackPrice,
+  evaluateAccess,
+  isPhaseOpenForFree,
+  planTrackLimit,
+} from "./pricing-shared";
 
 describe("pricing & entitlements", () => {
   it("computes monthly and quarterly plan prices accurately", () => {
@@ -20,5 +28,64 @@ describe("pricing & entitlements", () => {
     expect(planTrackLimit("plus")).toBe(10);
     expect(planTrackLimit("pro")).toBe(20);
     expect(planTrackLimit("career_plus")).toBe(30);
+  });
+
+  it("allows Foundations, Practice, and Specialization on Free, but locks Portfolio", () => {
+    expect(isPhaseOpenForFree("foundations")).toBe(true);
+    expect(isPhaseOpenForFree("practice")).toBe(true);
+    expect(isPhaseOpenForFree("specialization")).toBe(true);
+    expect(isPhaseOpenForFree("portfolio")).toBe(false);
+
+    expect(
+      evaluateAccess({
+        isSignedIn: true,
+        entitlements: FREE_ENTITLEMENTS,
+        activeDomains: ["cybersecurity"],
+        domain: "cybersecurity",
+        phase: "specialization",
+      }),
+    ).toEqual({ allowed: true });
+
+    expect(
+      evaluateAccess({
+        isSignedIn: true,
+        entitlements: FREE_ENTITLEMENTS,
+        activeDomains: ["cybersecurity"],
+        domain: "cybersecurity",
+        phase: "portfolio",
+      }),
+    ).toEqual({ allowed: false, reason: "portfolio_locked" });
+  });
+
+  it("locks a 2nd track on Free and unauthenticated users, while granting unlimited users full access", () => {
+    expect(
+      evaluateAccess({
+        isSignedIn: false,
+        entitlements: FREE_ENTITLEMENTS,
+        activeDomains: [],
+        domain: "cybersecurity",
+        phase: "foundations",
+      }),
+    ).toEqual({ allowed: false, reason: "auth_required" });
+
+    expect(
+      evaluateAccess({
+        isSignedIn: true,
+        entitlements: FREE_ENTITLEMENTS,
+        activeDomains: ["cybersecurity", "web"],
+        domain: "web",
+        phase: "foundations",
+      }),
+    ).toEqual({ allowed: false, reason: "track_limit" });
+
+    expect(
+      evaluateAccess({
+        isSignedIn: true,
+        entitlements: { ...FREE_ENTITLEMENTS, isUnlimited: true, planId: "career_plus", trackLimit: 30, canAccessAllPhases: true },
+        activeDomains: ["cybersecurity"],
+        domain: "web",
+        phase: "portfolio",
+      }),
+    ).toEqual({ allowed: true });
   });
 });

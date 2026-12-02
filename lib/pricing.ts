@@ -1,6 +1,13 @@
 import { prisma } from "./db";
-import { DEFAULT_PRICING, planTrackLimit, type PlanId, type PricingSettings, type UserEntitlements } from "./pricing-shared";
-import type { DomainId } from "./types";
+import {
+  DEFAULT_PRICING,
+  FREE_ENTITLEMENTS,
+  planTrackLimit,
+  type PlanId,
+  type PricingSettings,
+  type UserEntitlements,
+} from "./pricing-shared";
+import { DOMAIN_IDS, type DomainId } from "./types";
 
 export * from "./pricing-shared";
 
@@ -38,8 +45,40 @@ export async function getEffectivePricing(): Promise<PricingSettings> {
   return DEFAULT_PRICING;
 }
 
+function isUnlimitedEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const allowlist = (process.env.PATHFINDER_UNLIMITED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(email.trim().toLowerCase());
+}
+
 export async function getUserEntitlements(userId: string): Promise<UserEntitlements> {
-  const sub = await prisma.subscription.findUnique({ where: { userId } });
+  const [user, sub] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, role: true } }),
+    prisma.subscription.findUnique({ where: { userId } }),
+  ]);
+
+  if (user?.role === "ADMIN" || isUnlimitedEmail(user?.email)) {
+    return {
+      planId: "career_plus",
+      active: true,
+      isUnlimited: true,
+      expiresAt: null,
+      unlockedTracks: [],
+      trackLimit: 30,
+      aiDailyLimit: 120,
+      canAccessAllPhases: true,
+      canUseStudyRooms: true,
+      canUsePeerReview: true,
+      canUseVoiceAI: true,
+      canUsePublicPortfolio: true,
+      hasHumanReview: true,
+      hasVerifiedBadge: true,
+    };
+  }
+
   const now = Date.now();
   const isExpired = Boolean(sub?.expiresAt && sub.expiresAt.getTime() <= now);
   const effectivePlan: PlanId =
@@ -61,6 +100,7 @@ export async function getUserEntitlements(userId: string): Promise<UserEntitleme
   return {
     planId: effectivePlan,
     active: hasAnyPaid,
+    isUnlimited: false,
     expiresAt: sub?.expiresAt && !isExpired ? sub.expiresAt.toISOString() : null,
     unlockedTracks,
     trackLimit: planTrackLimit(effectivePlan),
@@ -72,5 +112,44 @@ export async function getUserEntitlements(userId: string): Promise<UserEntitleme
     canUsePublicPortfolio: effectivePlan === "pro" || effectivePlan === "career_plus",
     hasHumanReview: effectivePlan === "career_plus",
     hasVerifiedBadge: effectivePlan === "career_plus",
+  };
+}
+
+export function extractActiveDomains(rawJson: string | null | undefined): DomainId[] {
+  if (!rawJson) return [];
+  try {
+    const parsed = JSON.parse(rawJson) as { input?: { domain?: unknown }; paths?: Record<string, unknown> };
+    const seen = new Set<DomainId>();
+    const add = (candidate: unknown) => {
+      if (typeof candidate === "string" && (DOMAIN_IDS as readonly string[]).includes(candidate)) {
+        seen.add(candidate as DomainId);
+      }
+    };
+    if (parsed.paths && typeof parsed.paths === "object") {
+      for (const key of Object.keys(parsed.paths)) add(key);
+    }
+    add(parsed.input?.domain);
+    return Array.from(seen);
+  } catch {
+    return [];
+  }
+}
+
+export async function getUserAccessContext(userId?: string | null): Promise<{
+  isSignedIn: boolean;
+  entitlements: UserEntitlements;
+  activeDomains: DomainId[];
+}> {
+  if (!userId) {
+    return { isSignedIn: false, entitlements: FREE_ENTITLEMENTS, activeDomains: [] };
+  }
+  const [entitlements, userData] = await Promise.all([
+    getUserEntitlements(userId),
+    prisma.userData.findUnique({ where: { userId }, select: { json: true } }),
+  ]);
+  return {
+    isSignedIn: true,
+    entitlements,
+    activeDomains: extractActiveDomains(userData?.json),
   };
 }

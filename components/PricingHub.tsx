@@ -160,8 +160,8 @@ export function PricingHub({ initialPricing }: { initialPricing: PricingSettings
       price: 0,
       desc: ar ? "ابدأ وجرّب المنصة مجانًا" : "Start learning and test the platform",
       features: ar
-        ? ["تراك واحد (مرحلة Foundations فقط)", "فيديوهات المقدمة والـ Roadmap", "5 رسائل AI يوميًا", "تصفح التحديات الأسبوعية"]
-        : ["1 Track (Foundations phase only)", "Intro videos & dependency roadmap", "5 AI Coach messages / day", "Browse weekly challenges"],
+        ? ["تراك واحد (الأساسيات والتطبيق العملي والتخصص — مرحلة Portfolio مقفولة)", "تصفح خريطة الـ 30 تراك بالكامل (بدون المصادر)", "5 رسائل AI يوميًا", "تصفح التحديات الأسبوعية"]
+        : ["1 Track (Foundations, Practice & Specialization — Portfolio locked)", "Browse all 30 track roadmaps (resources locked)", "5 AI Coach messages / day", "Browse weekly challenges"],
     },
     {
       id: "plus",

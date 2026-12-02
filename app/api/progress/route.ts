@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { firstIssue, json, readJson } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { extractActiveDomains, getUserEntitlements } from "@/lib/pricing";
 import { progressSchema, type ProgressData } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -64,7 +65,32 @@ export async function PUT(req: Request) {
   if (!parsed.success) return json(firstIssue(parsed.error), 400);
 
   const userId = session.user.id;
-  const existingRow = await prisma.userData.findUnique({ where: { userId } });
+  const [existingRow, entitlements] = await Promise.all([
+    prisma.userData.findUnique({ where: { userId } }),
+    getUserEntitlements(userId),
+  ]);
+
+  if (!entitlements.isUnlimited && entitlements.planId !== "career_plus") {
+    const requestedDomains = extractActiveDomains(JSON.stringify(parsed.data));
+    const existingDomains = existingRow ? extractActiveDomains(existingRow.json) : [];
+    const newlyAddedDomains = requestedDomains.filter(
+      (d) => !existingDomains.includes(d) && !entitlements.unlockedTracks.includes(d),
+    );
+    const nonUnlockedTotal = new Set(
+      [...existingDomains.slice(0, entitlements.trackLimit), ...requestedDomains].filter(
+        (d) => !entitlements.unlockedTracks.includes(d),
+      ),
+    );
+    if (newlyAddedDomains.length > 0 && nonUnlockedTotal.size > entitlements.trackLimit) {
+      return json(
+        {
+          message: "You reached the track limit for your current plan. Upgrade on Pricing to unlock more tracks.",
+          upgradeUrl: "/pricing",
+        },
+        403,
+      );
+    }
+  }
 
   if (existingRow && expectedVersion !== undefined && expectedVersion !== existingRow.updatedAt.toISOString()) {
     return json({

@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { auth } from "@/auth";
 import { DomainIcon } from "@/components/DomainIcon";
 import { Icon } from "@/components/icons";
 import { CountUp } from "@/components/motion/CountUp";
 import { Reveal } from "@/components/motion/Reveal";
+import { UpgradeGateCard } from "@/components/UpgradeGateCard";
 import { DOMAINS } from "@/lib/config";
 import { getCatalogSkills } from "@/lib/content/catalog";
 import { cssVars } from "@/lib/css";
+import { evaluateAccess, getUserAccessContext } from "@/lib/pricing";
 import { TrackVideoGate } from "@/components/TrackVideoGate";
 import { orderSkills, schedule, selectSkills } from "@/lib/roadmap";
 import { DOMAIN_IDS, PHASES, type DomainId } from "@/lib/types";
 
-export const revalidate = 120;
+export const dynamic = "force-dynamic";
 
 const isDomain = (v: string): v is DomainId => (DOMAIN_IDS as readonly string[]).includes(v);
 
@@ -30,7 +33,14 @@ export default async function TrackPage({ params }: { params: { domain: string }
   if (!isDomain(params.domain)) notFound();
   const id = params.domain;
   const info = DOMAINS[id];
-  const skills = await getCatalogSkills(id);
+  const [skills, session] = await Promise.all([getCatalogSkills(id), auth()]);
+  const accessCtx = await getUserAccessContext(session?.user?.id);
+  const trackAccess = evaluateAccess({
+    isSignedIn: accessCtx.isSignedIn,
+    entitlements: accessCtx.entitlements,
+    activeDomains: accessCtx.activeDomains,
+    domain: id,
+  });
   const sample = schedule(orderSkills(selectSkills(skills, { domain: id, level: "beginner", track: "undecided", hoursPerWeek: 8 })), 8);
 
   return (
@@ -58,9 +68,15 @@ export default async function TrackPage({ params }: { params: { domain: string }
             </div>
           ))}
         </dl>
-        <Link href={`/onboarding?domain=${id}`} className="group relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-ink shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[.98]">
-          Start this track <Icon name="arrow" className="size-4 transition group-hover:translate-x-1" />
-        </Link>
+        {trackAccess.reason === "track_limit" ? (
+          <Link href="/pricing" className="group relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-ink shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[.98]">
+            <Icon name="lock" className="size-4 text-accent" /> Unlock this track (View Plans) <Icon name="arrow" className="size-4 transition group-hover:translate-x-1" />
+          </Link>
+        ) : (
+          <Link href={`/onboarding?domain=${id}`} className="group relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-ink shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[.98]">
+            Start this track <Icon name="arrow" className="size-4 transition group-hover:translate-x-1" />
+          </Link>
+        )}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -82,16 +98,41 @@ export default async function TrackPage({ params }: { params: { domain: string }
 
       <section aria-labelledby="roadmap">
         <Reveal><h2 id="roadmap" className="text-2xl font-extrabold">The full roadmap</h2></Reveal>
+        {!trackAccess.allowed && trackAccess.reason && (
+          <div className="mt-4">
+            <UpgradeGateCard reason={trackAccess.reason} trackTitle={info.title} compact />
+          </div>
+        )}
         <div className="mt-6 space-y-10">
           {PHASES.map((phase) => {
             const list = skills.filter((s) => s.phase === phase.id);
             if (list.length === 0) return null;
+            const phaseAccess = evaluateAccess({
+              isSignedIn: accessCtx.isSignedIn,
+              entitlements: accessCtx.entitlements,
+              activeDomains: accessCtx.activeDomains,
+              domain: id,
+              phase: phase.id,
+            });
+            const isPhaseLocked = trackAccess.allowed && !phaseAccess.allowed;
             return (
               <div key={phase.id}>
                 <Reveal>
-                  <h3 className="text-lg font-extrabold">{phase.title}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-extrabold">{phase.title}</h3>
+                    {isPhaseLocked && (
+                      <Link href="/pricing" className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent/10 px-2.5 py-0.5 text-[11px] font-bold text-accent hover:bg-accent/20">
+                        <Icon name="lock" className="size-3" /> Plus / Pro
+                      </Link>
+                    )}
+                  </div>
                   <p className="mb-4 text-sm text-mute">{phase.blurb}</p>
                 </Reveal>
+                {isPhaseLocked && phaseAccess.reason && (
+                  <div className="mb-4">
+                    <UpgradeGateCard reason={phaseAccess.reason} trackTitle={info.title} compact />
+                  </div>
+                )}
                 <ul className="grid gap-4 md:grid-cols-2">
                   {list.map((s, i) => (
                     <Reveal as="li" key={s.id} delay={(i % 2) * 80}>

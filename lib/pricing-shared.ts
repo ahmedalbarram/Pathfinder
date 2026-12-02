@@ -1,4 +1,4 @@
-import type { DomainId } from "./types";
+import type { DomainId, PhaseId } from "./types";
 
 export type PlanId = "free" | "plus" | "pro" | "career_plus";
 export type PaidPlanId = Exclude<PlanId, "free">;
@@ -34,6 +34,7 @@ export const DEFAULT_PRICING: PricingSettings = {
 export interface UserEntitlements {
   planId: PlanId;
   active: boolean;
+  isUnlimited?: boolean;
   expiresAt: string | null;
   unlockedTracks: DomainId[];
   trackLimit: number;
@@ -63,4 +64,51 @@ export function planTrackLimit(planId: PlanId): number {
   if (planId === "plus") return 10;
   if (planId === "pro") return 20;
   return 30;
+}
+
+export const FREE_ENTITLEMENTS: UserEntitlements = {
+  planId: "free",
+  active: false,
+  isUnlimited: false,
+  expiresAt: null,
+  unlockedTracks: [],
+  trackLimit: 1,
+  aiDailyLimit: 5,
+  canAccessAllPhases: false,
+  canUseStudyRooms: false,
+  canUsePeerReview: false,
+  canUseVoiceAI: false,
+  canUsePublicPortfolio: false,
+  hasHumanReview: false,
+  hasVerifiedBadge: false,
+};
+
+/** Free users can access Foundations, Practice, and Specialization; Portfolio is locked. */
+export function isPhaseOpenForFree(phase: PhaseId): boolean {
+  return phase !== "portfolio";
+}
+
+export type AccessLockReason = "auth_required" | "track_limit" | "portfolio_locked";
+
+export function evaluateAccess(opts: {
+  isSignedIn: boolean;
+  entitlements: UserEntitlements;
+  activeDomains: DomainId[];
+  domain: DomainId;
+  phase?: PhaseId;
+}): { allowed: boolean; reason?: AccessLockReason } {
+  const { isSignedIn, entitlements, activeDomains, domain, phase } = opts;
+  if (!isSignedIn) return { allowed: false, reason: "auth_required" };
+  if (entitlements.isUnlimited || entitlements.planId === "career_plus") return { allowed: true };
+  if (entitlements.unlockedTracks.includes(domain)) return { allowed: true };
+
+  const allowedActive = activeDomains.slice(0, entitlements.trackLimit);
+  const hasTrackAccess = allowedActive.includes(domain) || allowedActive.length < entitlements.trackLimit;
+  if (!hasTrackAccess) return { allowed: false, reason: "track_limit" };
+
+  if (phase && !entitlements.canAccessAllPhases && !isPhaseOpenForFree(phase)) {
+    return { allowed: false, reason: "portfolio_locked" };
+  }
+
+  return { allowed: true };
 }

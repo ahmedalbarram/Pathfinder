@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { auth } from "@/auth";
 import { CompletionPanel } from "@/components/CompletionPanel";
 import { SkillLearningTools } from "@/components/SkillLearningTools";
+import { UpgradeGateCard } from "@/components/UpgradeGateCard";
 import { WorkSimulation } from "@/components/WorkSimulation";
 import { PracticeLab } from "@/components/PracticeLab";
 import { DomainBadge } from "@/components/DomainIcon";
@@ -12,9 +14,10 @@ import { ResourceCard } from "@/components/ResourceCard";
 import { DOMAINS } from "@/lib/config";
 import { SKILLS } from "@/lib/content";
 import { getCatalogSkill, getCatalogSkills } from "@/lib/content/catalog";
+import { evaluateAccess, getUserAccessContext } from "@/lib/pricing";
 import { PHASES } from "@/lib/types";
 
-export const revalidate = 120;
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return SKILLS.map((s) => ({ id: s.id }));
@@ -28,7 +31,15 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 export default async function SkillPage({ params }: { params: { id: string } }) {
   const skill = await getCatalogSkill(params.id);
   if (!skill) notFound();
-  const allSkills = await getCatalogSkills();
+  const [allSkills, session] = await Promise.all([getCatalogSkills(), auth()]);
+  const accessCtx = await getUserAccessContext(session?.user?.id);
+  const access = evaluateAccess({
+    isSignedIn: accessCtx.isSignedIn,
+    entitlements: accessCtx.entitlements,
+    activeDomains: accessCtx.activeDomains,
+    domain: skill.domain,
+    phase: skill.phase,
+  });
   const prereqs = skill.prerequisites.map((id) => allSkills.find((item) => item.id === id)).filter((s) => s !== undefined);
   const unlocks = allSkills.filter((s) => s.prerequisites.includes(skill.id));
   const domain = DOMAINS[skill.domain];
@@ -77,9 +88,9 @@ export default async function SkillPage({ params }: { params: { id: string } }) 
         </Reveal>
       )}
 
-      <Reveal><PracticeLab skill={skill} /></Reveal>
+      {access.allowed && <Reveal><PracticeLab skill={skill} /></Reveal>}
 
-      <Reveal><WorkSimulation skill={skill} /></Reveal>
+      {access.allowed && <Reveal><WorkSimulation skill={skill} /></Reveal>}
 
       {prereqs.length > 0 && (
         <Reveal as="section" aria-labelledby="before">
@@ -94,15 +105,23 @@ export default async function SkillPage({ params }: { params: { id: string } }) 
 
       <Reveal as="section" aria-labelledby="resources">
         <h2 id="resources" className="text-xl font-extrabold">Resources</h2>
-        <ul className="mt-4 space-y-3">
-          {skill.resources.map((res, i) => <ResourceCard key={res.url + res.title} resource={res} domain={skill.domain} skillId={skill.id} delay={i * 70} />)}
-        </ul>
+        {access.allowed ? (
+          <ul className="mt-4 space-y-3">
+            {skill.resources.map((res, i) => <ResourceCard key={res.url + res.title} resource={res} domain={skill.domain} skillId={skill.id} delay={i * 70} />)}
+          </ul>
+        ) : (
+          <div className="mt-4">
+            <UpgradeGateCard reason={access.reason ?? "track_limit"} trackTitle={domain.title} />
+          </div>
+        )}
       </Reveal>
 
-      <Reveal as="section" aria-labelledby="progress">
-        <h2 id="progress" className="mb-3 text-xl font-extrabold">Your progress</h2>
-        <CompletionPanel skill={skill} />
-      </Reveal>
+      {access.allowed && (
+        <Reveal as="section" aria-labelledby="progress">
+          <h2 id="progress" className="mb-3 text-xl font-extrabold">Your progress</h2>
+          <CompletionPanel skill={skill} />
+        </Reveal>
+      )}
 
       {unlocks.length > 0 && (
         <Reveal as="section" aria-labelledby="next">
@@ -115,7 +134,7 @@ export default async function SkillPage({ params }: { params: { id: string } }) 
         </Reveal>
       )}
 
-      <SkillLearningTools skillId={skill.id} />
+      {access.allowed && <SkillLearningTools skillId={skill.id} />}
     </article>
   );
 }
