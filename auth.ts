@@ -8,7 +8,7 @@ import Google from "next-auth/providers/google";
 import { prisma } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
-import { ADMIN_LOGIN_EMAIL } from "@/lib/admin-identity";
+import { ADMIN_LOGIN_EMAIL, ADMIN_USERNAME } from "@/lib/admin-identity";
 
 class RateLimited extends CredentialsSignin {
   code = "rate_limited";
@@ -21,12 +21,27 @@ const providers: Provider[] = [
   Credentials({
     credentials: { email: {}, password: {} },
     async authorize(raw, request) {
-      const parsed = loginSchema.safeParse(raw);
+      const rawIdentifier = typeof (raw as { email?: unknown })?.email === "string"
+        ? (raw as { email: string }).email.trim().toLowerCase()
+        : "";
+      const normalizedInput =
+        rawIdentifier === ADMIN_USERNAME && raw && typeof raw === "object"
+          ? { ...(raw as Record<string, unknown>), email: ADMIN_LOGIN_EMAIL }
+          : raw;
+      const parsed = loginSchema.safeParse(normalizedInput);
       if (!parsed.success) return null;
       const { email, password } = parsed.data;
 
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-      if (!(await rateLimit(`login:${ip}:${email}`, 8, 15 * 60_000))) throw new RateLimited();
+      const isAdminAttempt = email === ADMIN_LOGIN_EMAIL;
+      const ipLimit = isAdminAttempt ? 5 : 8;
+      const acctLimit = isAdminAttempt ? 10 : 20;
+      if (
+        !(await rateLimit(`login:${ip}:${email}`, ipLimit, 15 * 60_000)) ||
+        !(await rateLimit(`login:acct:${email}`, acctLimit, 15 * 60_000))
+      ) {
+        throw new RateLimited();
+      }
 
       const user = await prisma.user.findUnique({ where: { email } });
       if (!user?.passwordHash) {

@@ -13,7 +13,6 @@ import { firstName, safeNext, signIn, validateEmail, type FieldErrors } from "@/
 import { useAuth } from "@/lib/use-auth";
 import type { SocialProvider } from "@/lib/providers";
 import { useHydrated } from "@/lib/hooks";
-import { ADMIN_LOGIN_EMAIL, ADMIN_USERNAME } from "@/lib/admin-identity";
 
 type Status = "idle" | "loading" | "success";
 
@@ -69,8 +68,7 @@ export function LoginForm({ next, providers, error, adminMode = false }: { next?
 
     setErrors({});
     setStatus("loading");
-    const loginEmail = adminMode && email.trim().toLowerCase() === ADMIN_USERNAME ? ADMIN_LOGIN_EMAIL : email;
-    const res = await signIn({ email: loginEmail, password });
+    const res = await signIn({ email: email.trim(), password });
     if (!res.ok) {
       setStatus("idle");
       const failed: FieldErrors = {};

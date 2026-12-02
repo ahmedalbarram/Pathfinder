@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return json(firstIssue(parsed.error), 400);
   const { name, email, password } = parsed.data;
 
-  if (email === ADMIN_LOGIN_EMAIL) return json({ field: "email", message: "This username is reserved for Pathfinder administrator sign-in." }, 403);
+  if (email === ADMIN_LOGIN_EMAIL) return json({ field: "email", message: "This email cannot be used." }, 403);
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {

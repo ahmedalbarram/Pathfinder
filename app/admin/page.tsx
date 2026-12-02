@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminConsole } from "@/components/AdminConsole";
 import { auth } from "@/auth";
@@ -6,6 +7,10 @@ import { prisma } from "@/lib/db";
 import { DOMAIN_IDS } from "@/lib/types";
 import { SKILLS } from "@/lib/content";
 
+export const metadata: Metadata = {
+  title: "Admin console",
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {

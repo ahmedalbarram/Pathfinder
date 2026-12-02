@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { json, readJson } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -43,6 +44,9 @@ export async function GET() {
 export async function PUT(req: Request) {
   const session = await auth();
   if (!session?.user?.id) return json({ message: "Sign in to update your profile." }, 401);
+  if (!(await rateLimit(`profile:${session.user.id}:${clientIp(req)}`, 20, 15 * 60_000))) {
+    return json({ message: "Too many profile updates. Wait a moment and try again." }, 429);
+  }
   const body = await readJson(req);
   if (body && JSON.stringify(body).length > 500_000) return json({ message: "Profile photo is too large. Choose a smaller image." }, 413);
   const parsed = profileSchema.safeParse(body);

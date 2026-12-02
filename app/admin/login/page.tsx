@@ -3,7 +3,10 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { enabledProviders } from "@/lib/providers";
 
-export const metadata: Metadata = { title: "Administrator sign in" };
+export const metadata: Metadata = {
+  title: "Administrator sign in",
+  robots: { index: false, follow: false },
+};
 
 export default function AdminLoginPage({ searchParams }: { searchParams: { error?: string } }) {
   return <AuthShell variant="login">
