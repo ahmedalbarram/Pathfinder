@@ -194,7 +194,15 @@ function PlacementCheck({ domain, result, selectedLevel, onResult, onApplyLevel,
   </section>;
 }
 
-export function OnboardingForm({ initialDomain, domainChosen }: { initialDomain: DomainId; domainChosen: boolean }) {
+export function OnboardingForm({
+  initialDomain,
+  domainChosen,
+  lockedDomains = [],
+}: {
+  initialDomain: DomainId;
+  domainChosen: boolean;
+  lockedDomains?: DomainId[];
+}) {
   const router = useRouter();
   const startPlan = useStore((s) => s.startPlan);
   const { t, lang } = useLang();
@@ -225,6 +233,10 @@ export function OnboardingForm({ initialDomain, domainChosen }: { initialDomain:
       router.push(`/tracks/${domain}`);
       return;
     }
+    if (lockedDomains.includes(domain)) {
+      router.push("/pricing");
+      return;
+    }
     if (current < last) {
       go(current + 1);
       return;
@@ -252,7 +264,14 @@ export function OnboardingForm({ initialDomain, domainChosen }: { initialDomain:
               <OptionGroup<DomainId>
                 legend={t.onboarding.fieldLegend} description={t.onboarding.fieldDesc}
                 name="domain" value={domain} onChange={(value) => { setDomain(value); setPlacement(null); setPlacementError(""); }}
-                options={DOMAIN_IDS.map((id) => ({ value: id, label: DOMAINS[id].title, hint: DOMAINS[id].roles[0], leading: <DomainBadge id={id} size="size-10" /> }))}
+                options={DOMAIN_IDS.map((id) => ({
+                  value: id,
+                  label: DOMAINS[id].title,
+                  hint: lockedDomains.includes(id)
+                    ? `${DOMAINS[id].roles[0]} · ${lang === "ar" ? "مقفول (Plus / Pro)" : "Locked · Plus / Pro"}`
+                    : DOMAINS[id].roles[0],
+                  leading: <DomainBadge id={id} size="size-10" />,
+                }))}
               />
             )}
             {current === 1 && (

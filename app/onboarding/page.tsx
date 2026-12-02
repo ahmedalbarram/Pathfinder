@@ -11,24 +11,26 @@ export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage({ searchParams }: { searchParams: { domain?: string } }) {
   const initial = DOMAIN_IDS.find((d) => d === searchParams.domain) as DomainId | undefined;
-  if (initial) {
-    const session = await auth();
-    if (session?.user?.id) {
-      const accessCtx = await getUserAccessContext(session.user.id);
-      const access = evaluateAccess({
-        isSignedIn: accessCtx.isSignedIn,
-        entitlements: accessCtx.entitlements,
-        activeDomains: accessCtx.activeDomains,
-        domain: initial,
-      });
-      if (!access.allowed && access.reason === "track_limit") {
-        return (
-          <div className="mx-auto max-w-2xl py-6">
-            <UpgradeGateCard reason="track_limit" trackTitle={DOMAINS[initial].title} />
-          </div>
-        );
-      }
+  const session = await auth();
+  let lockedDomains: DomainId[] = [];
+  if (session?.user?.id) {
+    const accessCtx = await getUserAccessContext(session.user.id);
+    lockedDomains = DOMAIN_IDS.filter(
+      (d) =>
+        !evaluateAccess({
+          isSignedIn: accessCtx.isSignedIn,
+          entitlements: accessCtx.entitlements,
+          activeDomains: accessCtx.activeDomains,
+          domain: d,
+        }).allowed,
+    );
+    if (initial && lockedDomains.includes(initial)) {
+      return (
+        <div className="mx-auto max-w-2xl py-6">
+          <UpgradeGateCard reason="track_limit" trackTitle={DOMAINS[initial].title} />
+        </div>
+      );
     }
   }
-  return <OnboardingForm initialDomain={initial ?? "cybersecurity"} domainChosen={Boolean(initial)} />;
+  return <OnboardingForm initialDomain={initial ?? "cybersecurity"} domainChosen={Boolean(initial)} lockedDomains={lockedDomains} />;
 }

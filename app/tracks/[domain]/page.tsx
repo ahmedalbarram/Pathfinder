@@ -148,7 +148,15 @@ export default async function TrackPage({ params }: { params: { domain: string }
                             {s.topics.slice(0, 4).map((t) => <li key={t} className="rounded-md bg-tint px-2 py-1 text-xs">{t}</li>)}
                           </ul>
                         )}
-                        <p className="mt-3 text-xs font-semibold text-mute">{s.resources.length} resources</p>
+                        <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-mute">
+                          {(!trackAccess.allowed || isPhaseLocked) && <Icon name="lock" className="size-3.5 text-accent" />}
+                          {s.resources.length} resources
+                          {!trackAccess.allowed || isPhaseLocked
+                            ? trackAccess.reason === "auth_required"
+                              ? " · Sign in to unlock"
+                              : " · Plus / Pro"
+                            : ""}
+                        </p>
                       </Link>
                     </Reveal>
                   ))}

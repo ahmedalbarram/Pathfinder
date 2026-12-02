@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { extractActiveDomains } from "./pricing";
 import {
   DEFAULT_PRICING,
   FREE_ENTITLEMENTS,
@@ -87,5 +88,16 @@ describe("pricing & entitlements", () => {
         phase: "portfolio",
       }),
     ).toEqual({ allowed: true });
+  });
+
+  it("extracts active domains from pathKey-formatted UserData JSON", () => {
+    const raw = JSON.stringify({
+      profile: { domain: "cybersecurity", level: "beginner", track: "undecided", hoursPerWeek: 8 },
+      paths: {
+        "cybersecurity:beginner:undecided": { profile: { domain: "cybersecurity" } },
+        "web:intermediate:core": { profile: { domain: "web" } },
+      },
+    });
+    expect(extractActiveDomains(raw)).toEqual(["cybersecurity", "web"]);
   });
 });

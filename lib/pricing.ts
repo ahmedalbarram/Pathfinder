@@ -118,7 +118,11 @@ export async function getUserEntitlements(userId: string): Promise<UserEntitleme
 export function extractActiveDomains(rawJson: string | null | undefined): DomainId[] {
   if (!rawJson) return [];
   try {
-    const parsed = JSON.parse(rawJson) as { input?: { domain?: unknown }; paths?: Record<string, unknown> };
+    const parsed = JSON.parse(rawJson) as {
+      profile?: { domain?: unknown } | null;
+      input?: { domain?: unknown } | null;
+      paths?: Record<string, { profile?: { domain?: unknown } | null } | unknown>;
+    };
     const seen = new Set<DomainId>();
     const add = (candidate: unknown) => {
       if (typeof candidate === "string" && (DOMAIN_IDS as readonly string[]).includes(candidate)) {
@@ -126,8 +130,14 @@ export function extractActiveDomains(rawJson: string | null | undefined): Domain
       }
     };
     if (parsed.paths && typeof parsed.paths === "object") {
-      for (const key of Object.keys(parsed.paths)) add(key);
+      for (const [key, val] of Object.entries(parsed.paths)) {
+        if (val && typeof val === "object" && "profile" in val) {
+          add((val as { profile?: { domain?: unknown } | null }).profile?.domain);
+        }
+        add(key.split(":")[0]);
+      }
     }
+    add(parsed.profile?.domain);
     add(parsed.input?.domain);
     return Array.from(seen);
   } catch {
