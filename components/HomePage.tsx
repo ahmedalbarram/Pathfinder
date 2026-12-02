@@ -257,13 +257,13 @@ export function HomePage({ skillCounts, resourceCount }: { skillCounts: Partial<
         onMouseLeave={handleMouseLeave}
         className="home-hero relative isolate mx-auto max-w-5xl px-1 pt-4 pb-4 text-center sm:px-5 sm:pt-8 sm:pb-5"
       >
-        <div aria-hidden className="home-hero-dotgrid pointer-events-none absolute inset-x-[-6rem] inset-y-[-3rem] -z-20" />
+        <div aria-hidden className="home-hero-dotgrid pointer-events-none absolute inset-y-[-3rem] left-1/2 w-screen -translate-x-1/2 -z-20" />
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 overflow-visible">
           <span className="home-hero-blob home-hero-blob-1" />
           <span className="home-hero-blob home-hero-blob-2" />
           <span className="home-hero-blob home-hero-blob-3" />
         </div>
-        <div aria-hidden className="home-hero-orbit pointer-events-none absolute inset-x-[-8rem] inset-y-[-5rem] -z-10" />
+        <div aria-hidden className="home-hero-orbit pointer-events-none absolute -top-32 bottom-[-5rem] left-1/2 w-screen -translate-x-1/2 -z-10" />
         <div aria-hidden className="home-floaters pointer-events-none absolute inset-0 hidden lg:block">
           {FLOATERS.map((f) => (
             <span
